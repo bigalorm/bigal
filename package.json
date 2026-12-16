@@ -76,7 +76,7 @@
     "eslint": "10.17.0",
     "eslint-plugin-jsdoc": "65.8.0",
     "eslint-plugin-security": "4.2.1",
-    "eslint-plugin-unicorn": "80.0.0",
+    "eslint-plugin-unicorn": "81.0.1",
     "markdownlint-cli": "0.50.1",
     "npm-run-all2": "9.1.0",
     "oxlint-config-decent": "5.0.0",
