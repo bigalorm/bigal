@@ -236,8 +236,8 @@ importers:
         specifier: 10.17.0
         version: 10.17.0(supports-color@7.2.0)
       eslint-plugin-jsdoc:
-        specifier: 65.8.7
-        version: 65.8.7(@typescript/typescript6@6.0.2)(eslint@10.17.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.1.2)
+        specifier: 65.8.8
+        version: 65.8.8(@typescript/typescript6@6.0.2)(eslint@10.17.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.1.2)
       eslint-plugin-security:
         specifier: 4.2.1
         version: 4.2.1
@@ -252,7 +252,7 @@ importers:
         version: 9.1.0
       oxlint-config-decent:
         specifier: 5.0.0
-        version: 5.0.0(5e3aecb68e81402a593492fdb3bfe4ea)
+        version: 5.0.0(352292bc52d65c89fda257e0a1fe53cf)
       oxlint-plugin-eslint:
         specifier: 1.98.0
         version: 1.98.0
@@ -1703,8 +1703,8 @@ packages:
     resolution: {integrity: sha512-/veY75JbMK4j1yjvuUxuVsiS/hr/4iHs9FTT6cgTexxdE0Ly/glccBAkloH/DofkjRbZU3bnoj38mOmhkZ0lHw==}
     engines: {node: '>=12'}
 
-  eslint-plugin-jsdoc@65.8.7:
-    resolution: {integrity: sha512-fHpIfNmI4A7E99lzq4gXsf5ZuNejQpLC8ruXz5sxwXGQWKMJ/e+CVWYwn5oyslQL7DdWMPRzPwlb5+NO/iMTOg==}
+  eslint-plugin-jsdoc@65.8.8:
+    resolution: {integrity: sha512-7IWXZf90AKijRn4xz4VMzi0hO8mXDgriXbtPet6sfcxz01NBYNUHEbTYd5DmY4dTHqHKH1DqR/OwxUEHTWW9aQ==}
     engines: {node: ^22.22.2 || >=24.15.0}
     peerDependencies:
       eslint: ^7.0.0 || ^8.0.0 || ^9.0.0 || ^10.0.0
@@ -4580,7 +4580,7 @@ snapshots:
 
   escape-string-regexp@5.0.0: {}
 
-  eslint-plugin-jsdoc@65.8.7(@typescript/typescript6@6.0.2)(eslint@10.17.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.1.2):
+  eslint-plugin-jsdoc@65.8.8(@typescript/typescript6@6.0.2)(eslint@10.17.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.1.2):
     dependencies:
       '@es-joy/escodegen': 5.0.1
       '@es-joy/jsdoccomment': 1.2.13
@@ -5457,12 +5457,12 @@ snapshots:
       '@oxfmt/binding-win32-x64-msvc': 0.78.0
       vite-plus: 1.6.0(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(yaml@2.9.1)
 
-  oxlint-config-decent@5.0.0(5e3aecb68e81402a593492fdb3bfe4ea):
+  oxlint-config-decent@5.0.0(352292bc52d65c89fda257e0a1fe53cf):
     dependencies:
       '@stylistic/eslint-plugin': 6.1.0(eslint@10.17.0(supports-color@7.2.0))(oxlint@1.93.0(oxlint-tsgolint@7.0.2006)(vite-plus@1.6.0(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(yaml@2.9.1)))
       '@typescript-eslint/eslint-plugin': 8.76.0(@typescript-eslint/parser@8.76.0(@typescript/typescript6@6.0.2)(eslint@10.17.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.1.2))(@typescript/typescript6@6.0.2)(eslint@10.17.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.1.2)
       eslint: 10.17.0(supports-color@7.2.0)
-      eslint-plugin-jsdoc: 65.8.7(@typescript/typescript6@6.0.2)(eslint@10.17.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.1.2)
+      eslint-plugin-jsdoc: 65.8.8(@typescript/typescript6@6.0.2)(eslint@10.17.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.1.2)
       eslint-plugin-security: 4.2.1
       eslint-plugin-unicorn: 81.0.2(@typescript/typescript6@6.0.2)(eslint@10.17.0(supports-color@7.2.0))
       oxlint-plugin-eslint: 1.98.0
