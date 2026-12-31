@@ -71,7 +71,7 @@ const product = await productRepository.create({ name: 'Widget', priceCents: 999
 
 Handle constraint violations with PostgreSQL's `ON CONFLICT` clause.
 
-### Ignore (DO NOTHING)
+### Ignore
 
 ```ts
 const product = await productRepository.create(
@@ -84,6 +84,17 @@ const product = await productRepository.create(
   },
 );
 ```
+
+When records are returned (the default, or when `returnSelect` is set), conflicting rows are not overwritten. BigAl
+retrieves the existing row with a no-op `DO UPDATE SET column = table.column` so PostgreSQL can return it through
+`RETURNING`; if there is no conflict, the inserted row is returned. Pass `returnRecords: false` to keep
+`ON CONFLICT ... DO NOTHING` and skip returning records.
+
+The no-op statement does not assign `updateDate` or `version` columns, so BigAl-managed timestamps and versions stay
+unchanged. Because it is still an `UPDATE`, PostgreSQL fires `UPDATE` triggers and checks row-level security `UPDATE`
+policies for conflicting rows. A single multi-row insert whose rows conflict with each other fails with
+`ON CONFLICT DO UPDATE command cannot affect row a second time`; remove duplicate rows from the input or pass
+`returnRecords: false` if that can happen.
 
 ### Merge (DO UPDATE) - all columns
 
