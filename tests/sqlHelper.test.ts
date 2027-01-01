@@ -1005,7 +1005,7 @@ describe('sqlHelper', () => {
 
     describe('onConflict', () => {
       describe('ignore', () => {
-        it('should ignore conflicts for specified targets', () => {
+        it('should return existing rows for specified targets by assigning a target column to itself', () => {
           const name = faker.string.uuid();
           const { query, params } = sqlHelper.getInsertQueryAndParams<SimpleWithStringId>({
             repositoriesByModelNameLowered,
@@ -1020,9 +1020,182 @@ describe('sqlHelper', () => {
           });
 
           expect(query).toBe(
-            `INSERT INTO "${repositoriesByModelNameLowered.simplewithstringid.model.tableName}" ("name") VALUES ($1) ON CONFLICT ("name","other_id") DO NOTHING RETURNING "id","name","other_id" AS "otherId"`,
+            `INSERT INTO "${repositoriesByModelNameLowered.simplewithstringid.model.tableName}" ("name") VALUES ($1) ON CONFLICT ("name","other_id") DO UPDATE SET "name"="${repositoriesByModelNameLowered.simplewithstringid.model.tableName}"."name" RETURNING "id","name","other_id" AS "otherId"`,
           );
           expect(params).toStrictEqual([name]);
+        });
+
+        it('should use DO NOTHING when records are not returned', () => {
+          const name = faker.string.uuid();
+          const { query, params } = sqlHelper.getInsertQueryAndParams<SimpleWithStringId>({
+            repositoriesByModelNameLowered,
+            model: repositoriesByModelNameLowered.simplewithstringid.model as ModelMetadata<SimpleWithStringId>,
+            values: {
+              name,
+            },
+            returnRecords: false,
+            onConflict: {
+              action: 'ignore',
+              targets: ['name', 'otherId'],
+            },
+          });
+
+          expect(query).toBe(`INSERT INTO "${repositoriesByModelNameLowered.simplewithstringid.model.tableName}" ("name") VALUES ($1) ON CONFLICT ("name","other_id") DO NOTHING`);
+          expect(params).toStrictEqual([name]);
+        });
+
+        it('should return only selected columns when records are requested', () => {
+          const name = faker.string.uuid();
+          const { query, params } = sqlHelper.getInsertQueryAndParams<SimpleWithStringId>({
+            repositoriesByModelNameLowered,
+            model: repositoriesByModelNameLowered.simplewithstringid.model as ModelMetadata<SimpleWithStringId>,
+            values: {
+              name,
+            },
+            returnSelect: ['name'],
+            onConflict: {
+              action: 'ignore',
+              targets: ['name'],
+            },
+          });
+
+          expect(query).toBe(
+            `INSERT INTO "${repositoriesByModelNameLowered.simplewithstringid.model.tableName}" ("name") VALUES ($1) ON CONFLICT ("name") DO UPDATE SET "name"="${repositoriesByModelNameLowered.simplewithstringid.model.tableName}"."name" RETURNING "name","id"`,
+          );
+          expect(params).toStrictEqual([name]);
+        });
+
+        it('should leave updateDate and version columns out of the no-op update', () => {
+          const updatedAtName = faker.string.uuid();
+          const updatedAtResult = sqlHelper.getInsertQueryAndParams<SimpleWithCreatedAtAndUpdatedAt>({
+            repositoriesByModelNameLowered,
+            model: repositoriesByModelNameLowered.simplewithcreatedatandupdatedat.model as ModelMetadata<SimpleWithCreatedAtAndUpdatedAt>,
+            values: {
+              name: updatedAtName,
+            },
+            onConflict: {
+              action: 'ignore',
+              targets: ['name'],
+            },
+          });
+
+          expect(updatedAtResult.query).toBe(
+            `INSERT INTO "${repositoriesByModelNameLowered.simplewithcreatedatandupdatedat.model.tableName}" ("name","created_at","updated_at") VALUES ($1,$2,$3) ON CONFLICT ("name") DO UPDATE SET "name"="${repositoriesByModelNameLowered.simplewithcreatedatandupdatedat.model.tableName}"."name" RETURNING "id","name","created_at" AS "createdAt","updated_at" AS "updatedAt"`,
+          );
+          expect(updatedAtResult.params).toHaveLength(3);
+          expect(updatedAtResult.params[0]).toBe(updatedAtName);
+          expect(updatedAtResult.params[1]).toBeInstanceOf(Date);
+          expect(updatedAtResult.params[2]).toBeInstanceOf(Date);
+
+          const versionName = faker.string.uuid();
+          const versionResult = sqlHelper.getInsertQueryAndParams<SimpleWithVersion>({
+            repositoriesByModelNameLowered,
+            model: repositoriesByModelNameLowered.simplewithversion.model as ModelMetadata<SimpleWithVersion>,
+            values: {
+              name: versionName,
+            },
+            onConflict: {
+              action: 'ignore',
+              targets: ['name'],
+            },
+          });
+
+          expect(versionResult.query).toBe(
+            `INSERT INTO "${repositoriesByModelNameLowered.simplewithversion.model.tableName}" ("name","version") VALUES ($1,$2) ON CONFLICT ("name") DO UPDATE SET "name"="${repositoriesByModelNameLowered.simplewithversion.model.tableName}"."name" RETURNING "id","name","version"`,
+          );
+          expect(versionResult.params).toStrictEqual([versionName, 1]);
+        });
+
+        it('should preserve the target where clause and its parameters', () => {
+          const name = faker.string.uuid();
+          const { query, params } = sqlHelper.getInsertQueryAndParams<SimpleWithStringId>({
+            repositoriesByModelNameLowered,
+            model: repositoriesByModelNameLowered.simplewithstringid.model as ModelMetadata<SimpleWithStringId>,
+            values: {
+              name,
+            },
+            onConflict: {
+              action: 'ignore',
+              targets: {
+                columns: ['name'],
+                where: { otherId: '' },
+              },
+            },
+          });
+
+          expect(query).toBe(
+            `INSERT INTO "${repositoriesByModelNameLowered.simplewithstringid.model.tableName}" ("name") VALUES ($1) ON CONFLICT ("name") WHERE "other_id"=$2 DO UPDATE SET "name"="${repositoriesByModelNameLowered.simplewithstringid.model.tableName}"."name" RETURNING "id","name","other_id" AS "otherId"`,
+          );
+          expect(params).toStrictEqual([name, '']);
+        });
+
+        it('should prefer a non-primary column when the conflict targets include the primary key', () => {
+          const name = faker.string.uuid();
+          const otherId = faker.string.uuid();
+          const { query, params } = sqlHelper.getInsertQueryAndParams<SimpleWithStringId>({
+            repositoriesByModelNameLowered,
+            model: repositoriesByModelNameLowered.simplewithstringid.model as ModelMetadata<SimpleWithStringId>,
+            values: {
+              id: otherId,
+              name,
+              otherId,
+            },
+            returnSelect: ['name'],
+            onConflict: {
+              action: 'ignore',
+              targets: ['id', 'otherId'],
+            },
+          });
+
+          expect(query).toBe(
+            `INSERT INTO "${repositoriesByModelNameLowered.simplewithstringid.model.tableName}" ("id","name","other_id") VALUES ($1,$2,$3) ON CONFLICT ("id","other_id") DO UPDATE SET "other_id"="${repositoriesByModelNameLowered.simplewithstringid.model.tableName}"."other_id" RETURNING "name","id"`,
+          );
+          expect(params).toStrictEqual([otherId, name, otherId]);
+        });
+
+        it('should keep incoming values parameterized when returning rows', () => {
+          const name = "Widget'); DROP TABLE products; --";
+          const { query, params } = sqlHelper.getInsertQueryAndParams<Product>({
+            repositoriesByModelNameLowered,
+            model: repositoriesByModelNameLowered.product.model as ModelMetadata<Product>,
+            values: {
+              name,
+              store: 1,
+            },
+            onConflict: {
+              action: 'ignore',
+              targets: ['name'],
+            },
+          });
+
+          expect(query).not.toContain('DROP TABLE');
+          expect(query).toBe(
+            `INSERT INTO "${repositoriesByModelNameLowered.product.model.tableName}" ("name","alias_names","store_id") VALUES ($1,$2,$3) ON CONFLICT ("name") DO UPDATE SET "name"="${repositoriesByModelNameLowered.product.model.tableName}"."name" RETURNING "id","name","sku","location","alias_names" AS "aliases","store_id" AS "store"`,
+          );
+          expect(params).toStrictEqual([name, [], 1]);
+        });
+
+        it('should avoid assigning the primary key when ignoring conflicts on the primary key alone', () => {
+          const id = faker.string.uuid();
+          const name = faker.string.uuid();
+          const { query, params } = sqlHelper.getInsertQueryAndParams<SimpleWithStringId>({
+            repositoriesByModelNameLowered,
+            model: repositoriesByModelNameLowered.simplewithstringid.model as ModelMetadata<SimpleWithStringId>,
+            values: {
+              id,
+              name,
+            },
+            returnSelect: ['name'],
+            onConflict: {
+              action: 'ignore',
+              targets: ['id'],
+            },
+          });
+
+          expect(query).toBe(
+            `INSERT INTO "${repositoriesByModelNameLowered.simplewithstringid.model.tableName}" ("id","name") VALUES ($1,$2) ON CONFLICT ("id") DO UPDATE SET "name"="${repositoriesByModelNameLowered.simplewithstringid.model.tableName}"."name" RETURNING "name","id"`,
+          );
+          expect(params).toStrictEqual([id, name]);
         });
       });
 

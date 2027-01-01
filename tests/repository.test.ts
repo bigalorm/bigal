@@ -178,10 +178,39 @@ describe('Repository', () => {
 
       const [query, params] = mockedPool.query.mock.calls[0]!;
       expect(query).toBe(
-        'INSERT INTO "products" ("name","alias_names","store_id") VALUES ($1,$2,$3) ON CONFLICT ("name") DO NOTHING RETURNING "id","name","sku","location","alias_names" AS "aliases","store_id" AS "store"',
+        'INSERT INTO "products" ("name","alias_names","store_id") VALUES ($1,$2,$3) ON CONFLICT ("name") DO UPDATE SET "name"="products"."name" RETURNING "id","name","sku","location","alias_names" AS "aliases","store_id" AS "store"',
       );
       assert(params);
       expect(params).toStrictEqual([product.name, [], product.store]);
+    });
+
+    it('should return the existing row unchanged when ignoring a conflict returns records', async () => {
+      const existingProduct = generator.product({
+        store: store.id,
+      });
+      const incomingValues = {
+        name: `${existingProduct.name} - incoming`,
+        store: store.id,
+      };
+
+      mockedPool.query.mockResolvedValueOnce(getQueryResult([existingProduct]));
+
+      const result = await ProductRepository.create(incomingValues, {
+        onConflict: {
+          action: 'ignore',
+          targets: ['name'],
+        },
+      });
+
+      expect(mockedPool.query).toHaveBeenCalledOnce();
+      expect(result).toStrictEqual(existingProduct);
+
+      const [query, params] = mockedPool.query.mock.calls[0]!;
+      expect(query).toBe(
+        'INSERT INTO "products" ("name","alias_names","store_id") VALUES ($1,$2,$3) ON CONFLICT ("name") DO UPDATE SET "name"="products"."name" RETURNING "id","name","sku","location","alias_names" AS "aliases","store_id" AS "store"',
+      );
+      assert(params);
+      expect(params).toStrictEqual([incomingValues.name, [], incomingValues.store]);
     });
 
     it('should support ignoring on conflict with returnRecords=false', async () => {
@@ -242,7 +271,7 @@ describe('Repository', () => {
       expect(result).toEqual(returnValue);
 
       const [query, params] = mockedPool.query.mock.calls[0]!;
-      expect(query).toBe('INSERT INTO "products" ("name","alias_names","store_id") VALUES ($1,$2,$3) ON CONFLICT ("name") DO NOTHING RETURNING "id","name"');
+      expect(query).toBe('INSERT INTO "products" ("name","alias_names","store_id") VALUES ($1,$2,$3) ON CONFLICT ("name") DO UPDATE SET "name"="products"."name" RETURNING "id","name"');
       assert(params);
       expect(params).toStrictEqual([product.name, [], product.store]);
     });

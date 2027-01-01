@@ -132,7 +132,7 @@ const results = await pool.query<UserRow>(`SELECT id, email FROM users WHERE org
 | `WHERE store_id IN (SELECT id FROM stores WHERE active)`                        | `.where({ store: { in: subquery(storeRepo).select(['id']).where({ active: true }) } })` |
 | `INNER JOIN stores ON products.store_id = stores.id WHERE stores.name = 'Acme'` | `.join('store').where({ store: { name: 'Acme' } })`                                     |
 | `SELECT DISTINCT ON (store_id) * ... ORDER BY store_id, created_at DESC`        | `.distinctOn(['store']).sort('store').sort('createdAt desc')`                           |
-| `ON CONFLICT (sku) DO NOTHING`                                                  | `{ onConflict: { action: 'ignore', targets: ['sku'] } }`                                |
+| `ON CONFLICT (sku) DO NOTHING`                                                  | `{ onConflict: { action: 'ignore', targets: ['sku'] }, returnRecords: false }`          |
 | `ON CONFLICT (sku) DO UPDATE SET name = EXCLUDED.name`                          | `{ onConflict: { action: 'merge', targets: ['sku'], merge: ['name'] } }`                |
 
 ## Transactions
@@ -505,8 +505,11 @@ const products = await productRepo.create([
   { name: 'Gadget', priceCents: 1499 },
 ]);
 
-// Upsert: ON CONFLICT DO NOTHING
+// Upsert: ignore conflicts and return the existing row
 await productRepo.create({ name: 'Widget', sku: 'WDG-001' }, { onConflict: { action: 'ignore', targets: ['sku'] } });
+
+// Upsert: ignore conflicts without returning records (ON CONFLICT DO NOTHING)
+await productRepo.create({ name: 'Widget', sku: 'WDG-001' }, { onConflict: { action: 'ignore', targets: ['sku'] }, returnRecords: false });
 
 // Upsert: ON CONFLICT DO UPDATE specific columns
 await productRepo.create({ name: 'Widget', sku: 'WDG-001', priceCents: 999 }, { onConflict: { action: 'merge', targets: ['sku'], merge: ['priceCents'] } });

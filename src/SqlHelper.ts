@@ -2,7 +2,7 @@ import { type Entity, type EntityFieldValue } from './Entity.js';
 import { QueryError } from './errors/index.js';
 import { type IReadonlyRepository } from './IReadonlyRepository.js';
 import { type IRepository } from './IRepository.js';
-import { type ColumnBaseMetadata, type ColumnCollectionMetadata, type ColumnModelMetadata, type ColumnTypeMetadata, type ModelMetadata } from './metadata/index.js';
+import { type ColumnBaseMetadata, type ColumnCollectionMetadata, type ColumnMetadata, type ColumnModelMetadata, type ColumnTypeMetadata, type ModelMetadata } from './metadata/index.js';
 import {
   type Comparer,
   type JoinDefinition,
@@ -605,7 +605,14 @@ export function getInsertQueryAndParams<T extends Entity, K extends string & key
       }
     }
 
-    if (onConflict.action === 'ignore' || hasEmptyMergeColumns) {
+    if (onConflict.action === 'ignore') {
+      const noopUpdateColumn = returnRecords ? getNoopConflictUpdateColumn(model.columns, conflictTargetColumns) : undefined;
+      if (noopUpdateColumn) {
+        query += `DO UPDATE SET "${noopUpdateColumn.name}"=${model.qualifiedTableName}."${noopUpdateColumn.name}"`;
+      } else {
+        query += 'DO NOTHING';
+      }
+    } else if (hasEmptyMergeColumns) {
       query += 'DO NOTHING';
     } else {
       query += 'DO UPDATE SET ';
@@ -649,6 +656,27 @@ export function getInsertQueryAndParams<T extends Entity, K extends string & key
     query,
     params,
   };
+}
+
+/**
+ * Selects a column that can be assigned to itself to make PostgreSQL return the existing row on conflict. Primary key and managed columns are skipped when another column is available, because generated identity keys cannot be assigned explicitly and managed columns should not look like changed data.
+ * @param {object[]} modelColumns - All columns of the model
+ * @param {object[]} conflictTargetColumns - Columns named in the ON CONFLICT target
+ * @returns {object|undefined} Column to assign to itself, or undefined when no model column is available
+ */
+function getNoopConflictUpdateColumn(modelColumns: readonly ColumnMetadata[], conflictTargetColumns: readonly ColumnMetadata[]): ColumnMetadata | undefined {
+  function isPreferredColumn(column: ColumnMetadata) {
+    return !column.primary && !column.createDate && !column.updateDate && !column.version;
+  }
+
+  const preferredTargetColumn = conflictTargetColumns.find(isPreferredColumn);
+  if (preferredTargetColumn) {
+    return preferredTargetColumn;
+  }
+
+  return (
+    modelColumns.find((column) => !(column as ColumnCollectionMetadata).collection && isPreferredColumn(column)) ?? conflictTargetColumns.find((column) => !column.primary) ?? conflictTargetColumns[0]
+  );
 }
 
 /**
